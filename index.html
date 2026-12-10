@@ -208,17 +208,20 @@ async function onScanned(payload, action) {
 
 function redeemForm(d) {
   const c = d.coupon;
-  const chips = [5, 10, 20, 30, 40].filter(v => v < c.balance);
+  const max = d.limitLeft == null ? c.balance : Math.min(c.balance, d.limitLeft);
+  const chips = [5, 10, 20, 30, 40].filter(v => v < max);
   $app.innerHTML = cardHtml(c) + `
     <div class="panel">
       <div class="kv"><span>Աշխատակից</span><b>${esc(d.holder)}</b></div>
+      ${d.plate ? `<div class="kv"><span>Պետհամարանիշ</span><b style="font-size:18px">🚗 ${esc(d.plate)}</b></div>` : ''}
+      ${d.limitLeft != null ? `<div class="kv"><span>Սահմանաչափից մնացել է</span><b style="color:${d.limitLeft > 0 ? 'inherit' : 'var(--danger)'}">${fmt(d.limitLeft)} ${esc(c.unit)}</b></div>` : ''}
       <div class="kv"><span>Կազմակերպություն</span><b>${esc(d.buyer)}</b></div>
       <div class="kv"><span>Լցակայան</span><b>${esc(d.station)}</b></div>
     </div>
     <div class="panel">
       <div class="hint" style="margin-bottom:8px">Լցված քանակը (${esc(c.unit)})</div>
       <input id="qty" inputmode="decimal" placeholder="0">
-      <div class="chips">${chips.map(v => `<button data-v="${v}">${v}</button>`).join('')}<button data-v="${c.balance}">Ամբողջը</button></div>
+      <div class="chips">${chips.map(v => `<button data-v="${v}">${v}</button>`).join('')}<button data-v="${max}">${max < c.balance ? 'Առավելագույնը' : 'Ամբողջը'}</button></div>
     </div>
     <button class="big" id="go">Մարել</button>
     <div class="row"><button class="sec" id="back">Չեղարկել</button></div>`;
@@ -228,7 +231,7 @@ function redeemForm(d) {
   document.getElementById('go').onclick = async () => {
     const qty = parseFloat(String($q.value).replace(',', '.'));
     if (!(qty > 0)) { haptic('error'); $q.focus(); return; }
-    if (qty > c.balance) { haptic('error'); alertMsg('Մնացորդը ' + fmt(c.balance) + ' ' + c.unit + ' է'); return; }
+    if (qty > max) { haptic('error'); alertMsg('Առավելագույնը՝ ' + fmt(max) + ' ' + c.unit); return; }
     const btn = document.getElementById('go');
     btn.disabled = true; btn.textContent = 'Մարվում է…';
     try {
